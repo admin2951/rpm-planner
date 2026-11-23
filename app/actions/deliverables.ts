@@ -56,7 +56,8 @@ export async function updateDeliverableAction(formData: FormData) {
 
   const title = String(formData.get("title") ?? row.title).trim() || row.title;
   const url = String(formData.get("url") ?? row.url ?? "").trim() || null;
-  const note = String(formData.get("note") ?? row.note ?? "").trim() || null;
+  // 瀏覽器送出時換行會變成 \r\n，統一存成 \n
+  const note = String(formData.get("note") ?? row.note ?? "").replace(/\r\n?/g, "\n").trim() || null;
 
   await prisma.deliverable.update({
     where: { id },

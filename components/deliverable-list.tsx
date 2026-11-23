@@ -7,6 +7,7 @@ import {
   updateDeliverableAction,
   deleteDeliverableAction,
 } from "@/app/actions/deliverables";
+import { LinkifiedText } from "@/components/linkified-text";
 
 type Deliverable = {
   id: string;
@@ -70,8 +71,8 @@ function DeliverableRow({ deliverable }: { deliverable: Deliverable }) {
           </span>
         )}
         {deliverable.note && (
-          <span className="max-w-[40%] shrink-0 truncate text-xs text-muted" title={deliverable.note}>
-            備註：{deliverable.note}
+          <span className="min-w-0 max-w-[40%] shrink-0 text-xs text-muted">
+            備註：<LinkifiedText text={deliverable.note} />
           </span>
         )}
 

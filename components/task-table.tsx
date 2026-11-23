@@ -3,6 +3,7 @@
 import type { Task, TaskStatus } from "@prisma/client";
 import { quickUpdateTaskAction, deleteTaskAction, toggleTaskDoneAction } from "@/app/actions/tasks";
 import { toDateKey, formatShortDate } from "@/lib/date";
+import { NotesCell } from "@/components/notes-cell";
 
 const STATUS_LABEL: Record<TaskStatus, string> = {
   TODO: "待辦",
@@ -55,7 +56,7 @@ export function TaskTable({
         >
           <input type="hidden" name="id" value={t.id} />
           <div
-            className={`grid ${cols} col-span-full items-center gap-x-2 border-b border-clay/40 px-3 py-1.5 last:border-b-0`}
+            className={`grid ${cols} col-span-full items-start gap-x-2 border-b border-clay/40 px-3 py-1.5 last:border-b-0 [&>span]:pt-1.5 [&>button:first-of-type]:mt-1`}
           >
             <button
               type="submit"
@@ -100,13 +101,7 @@ export function TaskTable({
               onChange={submitOnEvent}
               className="rounded border-0 bg-transparent px-1 py-1 text-xs text-ink outline-none focus:bg-sand/60"
             />
-            <input
-              name="notes"
-              defaultValue={t.notes ?? ""}
-              placeholder="備註"
-              onBlur={submitOnEvent}
-              className="min-w-0 rounded border-0 bg-transparent px-1 py-1 text-xs text-muted outline-none placeholder:text-muted/60 focus:bg-sand/60"
-            />
+            <NotesCell defaultValue={t.notes ?? ""} />
             {showResult && (
               <span className="truncate text-xs text-muted" title={t.result?.title ?? ""}>
                 {t.result ? t.result.title : "—"}

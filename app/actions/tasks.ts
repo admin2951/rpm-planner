@@ -40,7 +40,7 @@ export async function createTaskAction(
   if (!title) return { error: "請輸入標題" };
 
   const resultId = String(formData.get("resultId") || "").trim() || null;
-  const notes = String(formData.get("notes") || "").trim() || null;
+  const notes = normalizeNotes(formData.get("notes"));
   const priority = String(formData.get("priority") || "SHOULD") as Priority;
   const dueDateRaw = String(formData.get("dueDate") || "").trim();
 
@@ -68,7 +68,7 @@ export async function updateTaskAction(
   if (!id || !title) return { error: "請輸入標題" };
 
   const resultId = String(formData.get("resultId") || "").trim() || null;
-  const notes = String(formData.get("notes") || "").trim() || null;
+  const notes = normalizeNotes(formData.get("notes"));
   const priority = String(formData.get("priority") || "SHOULD") as Priority;
   const status = String(formData.get("status") || "TODO") as TaskStatus;
   const dueDateRaw = String(formData.get("dueDate") || "").trim();
@@ -94,6 +94,11 @@ export async function updateTaskAction(
   return { message: "已儲存" };
 }
 
+/** 備註可以多行：瀏覽器送出時會把換行變成 \r\n，統一存成 \n；去掉頭尾空白，空的存 null */
+function normalizeNotes(value: FormDataEntryValue | string | null): string | null {
+  return String(value ?? "").replace(/\r\n?/g, "\n").trim() || null;
+}
+
 /** 表格逐格自動儲存：任務內容／狀態／截止日／備註，其中任一欄位一起送出即可 */
 export async function quickUpdateTaskAction(formData: FormData) {
   await requireUser();
@@ -104,7 +109,7 @@ export async function quickUpdateTaskAction(formData: FormData) {
   if (!row) return;
 
   const title = String(formData.get("title") ?? row.title).trim() || row.title;
-  const notes = String(formData.get("notes") ?? row.notes ?? "").trim() || null;
+  const notes = normalizeNotes(formData.get("notes") ?? row.notes);
   const status = String(formData.get("status") || row.status) as TaskStatus;
   const dueDateRaw = String(formData.get("dueDate") ?? "").trim();
 

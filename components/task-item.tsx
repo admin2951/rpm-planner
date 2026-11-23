@@ -10,6 +10,7 @@ import {
 import type { ActionState } from "@/app/actions/auth";
 import { FormRow, TextInput, TextArea, Select } from "@/components/form";
 import { SubmitButton } from "@/components/submit-button";
+import { LinkifiedText } from "@/components/linkified-text";
 import { FormMessage } from "@/components/form-message";
 import { PriorityBadge } from "@/components/priority-badge";
 import { DeliverableList } from "@/components/deliverable-list";
@@ -67,10 +68,11 @@ export function TaskItem({
           </button>
         </form>
 
+        <div className="min-w-0 flex-1">
         <button
           type="button"
           onClick={() => setEditing((v) => !v)}
-          className="min-w-0 flex-1 text-left"
+          className="w-full text-left"
         >
           <p
             className={
@@ -91,10 +93,14 @@ export function TaskItem({
               </span>
             )}
           </div>
-          {showMeta && task.notes && (
-            <p className="mt-1 truncate text-xs text-muted">備註：{task.notes}</p>
-          )}
         </button>
+        {/* 備註放在按鈕外面，裡面的連結才點得到；保留換行 */}
+        {showMeta && task.notes && (
+          <p className="mt-1 text-xs text-muted">
+            備註：<LinkifiedText text={task.notes} />
+          </p>
+        )}
+        </div>
 
         <button
           type="button"
