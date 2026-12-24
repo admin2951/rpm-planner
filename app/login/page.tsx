@@ -7,7 +7,7 @@ export default function LoginPage() {
       <div className="mx-auto flex max-w-6xl items-center gap-2.5 px-6 py-5">
         <span className="display text-[28px] font-bold tracking-[0.01em] text-ink">RPM</span>
         <span className="text-[10px] font-bold leading-[1.25] tracking-[0.06em] text-ink">
-          待辦・專案
+          今天・專案
           <br />
           每日紀錄
         </span>

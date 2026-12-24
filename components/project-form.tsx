@@ -144,7 +144,7 @@ export function ProjectInfo({ project }: { project: Project }) {
         onSubmit={(e) => {
           if (
             !window.confirm(
-              `刪除專案「${project.title}」？\n\n要做的事會留在「待辦」；進度與會議紀錄（含檔案）會一起刪除，無法復原。`
+              `刪除專案「${project.title}」？\n\n要做的事會變成「今天」頁的小事；進度與會議紀錄（含檔案）會一起刪除，無法復原。`
             )
           )
             e.preventDefault();

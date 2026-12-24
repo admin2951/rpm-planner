@@ -5,6 +5,7 @@ import { PageTitle } from "@/components/page-title";
 import { NewProject } from "@/components/project-form";
 import { ProgressBar } from "@/components/progress-bar";
 import { SectionTitle } from "@/components/section-title";
+import { byDate } from "@/lib/task-view";
 import { formatDayLabel, taipeiTodayKey, utcDayToKey } from "@/lib/date";
 
 export default async function ProjectsPage() {
@@ -12,7 +13,7 @@ export default async function ProjectsPage() {
   const today = taipeiTodayKey();
   const projects = await prisma.result.findMany({
     orderBy: [{ order: "asc" }, { createdAt: "desc" }],
-    include: { tasks: { select: { status: true } } },
+    include: { tasks: { select: { status: true, title: true }, orderBy: byDate } },
   });
   const active = projects.filter((p) => p.status === "ACTIVE");
   const closed = projects.filter((p) => p.status !== "ACTIVE");
@@ -29,6 +30,7 @@ export default async function ProjectsPage() {
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           {active.map((p) => {
+            const next = p.tasks.find((t) => t.status !== "DONE");
             const date = p.targetDate ? utcDayToKey(p.targetDate) : "";
             return (
               <Link key={p.id} href={`/projects/${p.id}`} className="block space-y-3 bg-white p-4 hover:bg-sand">
@@ -37,6 +39,7 @@ export default async function ProjectsPage() {
                   done={p.tasks.filter((t) => t.status === "DONE").length}
                   total={p.tasks.length}
                 />
+                {next && <p className="truncate text-xs text-muted">下一步：{next.title}</p>}
                 {date && (
                   <p className={"text-xs " + (date < today ? "font-bold text-red-600" : "text-muted")}>
                     預計 {formatDayLabel(date)}完成{date < today && "・已超過"}

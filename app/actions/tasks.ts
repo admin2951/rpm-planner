@@ -61,6 +61,15 @@ export async function setTaskStatusAction(formData: FormData) {
   revalidatePath("/", "layout");
 }
 
+/** 只改日期（「明天再做」「今天做」） */
+export async function setTaskDateAction(formData: FormData) {
+  await requireUser();
+  const dueDate = readDate(formData, "dueDate");
+  if (!dueDate) return;
+  await prisma.task.updateMany({ where: { id: readText(formData, "id") }, data: { dueDate } });
+  revalidatePath("/", "layout");
+}
+
 export async function deleteTaskAction(formData: FormData) {
   await requireUser();
   await prisma.task.deleteMany({ where: { id: readText(formData, "id") } });

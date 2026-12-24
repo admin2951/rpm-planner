@@ -5,9 +5,9 @@ import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
 
 const NAV = [
-  { href: "/tasks", label: "待辦" },
+  { href: "/tasks", label: "今天" },
   { href: "/projects", label: "專案" },
-  { href: "/daily", label: "每日" },
+  { href: "/daily", label: "每日紀錄" },
 ];
 
 /** 頂部：左邊字標（大字 RPM + 兩行小字），右邊純文字導覽、細直線、細框按鈕 */
@@ -20,7 +20,7 @@ export function AppHeader({ name }: { name: string }) {
         <Link href="/tasks" className="flex items-center gap-2.5" aria-label="RPM 系統首頁">
           <span className="display text-[28px] font-bold tracking-[0.01em] text-ink">RPM</span>
           <span className="text-[10px] font-bold leading-[1.25] tracking-[0.06em] text-ink">
-            待辦・專案
+            今天・專案
             <br />
             每日紀錄
           </span>

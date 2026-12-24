@@ -9,11 +9,11 @@ import {
 
 const WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
 
-export type TaskDay = { title: string }[];
+export type TaskDay = { title: string; project: boolean }[];
 
 /**
  * 待辦事項的月曆：每一格列出當天截止、還沒做完的事情（做完就消失），
- * 點一下，下方清單就只看那天；再點一次回到全部。
+ * 小事是黑字、專案是綠底；點一下上方就換成那天，再點一次回到今天。
  */
 export function TaskMonth({
   monthKey,
@@ -39,6 +39,7 @@ export function TaskMonth({
         <div className="flex items-baseline gap-3">
           <h2 className="text-sm font-medium text-ink">{formatMonthLabel(monthKey)}</h2>
           <span className="text-xs text-muted">這個月還有 {openThisMonth} 件要做</span>
+          <span className="bg-gold px-1 text-[11px] text-forest">綠底是專案</span>
         </div>
         <div className="flex items-center gap-1 text-sm">
           <Link
@@ -89,7 +90,6 @@ export function TaskMonth({
             <Link
               key={key}
               href={href(selected ? "" : key, monthKey)}
-              scroll={false}
               className={
                 "flex min-h-[4.75rem] flex-col rounded-lg border p-1.5 text-left transition " +
                 (selected
@@ -128,7 +128,10 @@ export function TaskMonth({
                     <p
                       key={i}
                       title={t.title}
-                      className="truncate text-[10px] leading-tight text-ink"
+                      className={
+                        "truncate text-[10px] leading-tight " +
+                        (t.project ? "bg-gold px-1 text-forest" : "text-ink")
+                      }
                     >
                       {t.title}
                     </p>

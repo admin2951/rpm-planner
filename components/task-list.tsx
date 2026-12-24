@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { TaskStatus } from "@prisma/client";
-import { deleteTaskAction, setTaskStatusAction } from "@/app/actions/tasks";
+import { deleteTaskAction, setTaskDateAction, setTaskStatusAction } from "@/app/actions/tasks";
 import { DeliverableList, type Deliverable } from "@/components/deliverable-list";
 import { FileList } from "@/components/files";
 import { LinkifiedText } from "@/components/linkified-text";
@@ -27,35 +27,43 @@ export type TaskView = {
 export function TaskList({
   tasks,
   projects,
-  showProject = true,
   empty,
+  ...options
 }: {
   tasks: TaskView[];
   projects: { id: string; title: string }[];
-  showProject?: boolean;
   empty: string;
-}) {
+} & RowOptions) {
   if (tasks.length === 0) {
     return <p className="bg-white px-4 py-5 text-sm text-muted">{empty}</p>;
   }
   return (
     <ul className="divide-y divide-clay bg-white">
       {tasks.map((t) => (
-        <TaskRow key={t.id} task={t} projects={projects} showProject={showProject} />
+        <TaskRow key={t.id} task={t} projects={projects} {...options} />
       ))}
     </ul>
   );
 }
 
+type RowOptions = {
+  showProject?: boolean;
+  /** 清單是「某一天」的：同一天的日期不重複顯示 */
+  day?: string;
+  /** 每一列多一個改日期的捷徑，例如「明天再做」 */
+  move?: { date: string; label: string };
+};
+
 function TaskRow({
   task,
   projects,
-  showProject,
+  showProject = true,
+  day,
+  move,
 }: {
   task: TaskView;
   projects: { id: string; title: string }[];
-  showProject: boolean;
-}) {
+} & RowOptions) {
   const [open, setOpen] = useState(false);
   const done = task.status === "DONE";
 
@@ -138,13 +146,30 @@ function TaskRow({
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4">
-        {task.dateLabel && (
+        {task.dateLabel && task.date !== day && (
           <span className={"text-xs " + (task.overdue ? "font-bold text-red-600" : "text-muted")}>
             {task.dateLabel}
-            {task.overdue && "・逾期"}
+            {task.overdue && (task.project ? "・逾期" : "留下來的")}
           </span>
         )}
-        <form action={setTaskStatusAction}>
+        {move && !done && (
+          <form action={setTaskDateAction}>
+            <input type="hidden" name="id" value={task.id} />
+            <input type="hidden" name="dueDate" value={move.date} />
+            <button
+              type="submit"
+              aria-label={`${move.label}：${task.title}`}
+              className="py-0.5 text-xs text-muted underline underline-offset-4 hover:text-ink"
+            >
+              {move.label}
+            </button>
+          </form>
+        )}
+        {/* 小事打勾就好，不用管進度；專案的事才有進度可以選 */}
+        {!task.project && task.status === "DOING" && (
+          <span className="text-xs font-bold text-forest">進行中</span>
+        )}
+        {task.project && <form action={setTaskStatusAction}>
           <input type="hidden" name="id" value={task.id} />
           <select
             // 存好後用新的值重新掛載，避免表單重設時跳回舊選項
@@ -164,7 +189,7 @@ function TaskRow({
               </option>
             ))}
           </select>
-        </form>
+        </form>}
       </div>
     </li>
   );

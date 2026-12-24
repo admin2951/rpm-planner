@@ -44,7 +44,7 @@ export default async function TaskHistoryPage({
     <div className="space-y-8">
       <div>
         <Link href="/tasks" className="text-xs text-muted hover:text-ink">
-          ← 回待辦
+          ← 回今天
         </Link>
         <PageTitle en="Done">已完成，共 {total} 件</PageTitle>
       </div>

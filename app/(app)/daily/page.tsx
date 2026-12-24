@@ -87,7 +87,7 @@ export default async function DailyPage({
       <div>
         <SectionTitle title="完成的事" count={done.length} />
         {done.length === 0 ? (
-          <p className="bg-white px-4 py-5 text-sm text-muted">在「待辦」打勾的事會自動出現在這裡。</p>
+          <p className="bg-white px-4 py-5 text-sm text-muted">打勾完成的事會自動出現在這裡。</p>
         ) : (
           <ul className="divide-y divide-clay bg-white">
             {done.map((t) => (

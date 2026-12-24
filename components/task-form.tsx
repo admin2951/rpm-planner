@@ -21,6 +21,7 @@ export function TaskForm({
   task,
   projects,
   projectId = "",
+  defaultTitle = "",
   defaultDate = "",
   onDone,
 }: {
@@ -28,6 +29,7 @@ export function TaskForm({
   /** 給了才會出現「專案」選單 */
   projects?: { id: string; title: string }[];
   projectId?: string;
+  defaultTitle?: string;
   defaultDate?: string;
   onDone?: () => void;
 }) {
@@ -55,7 +57,7 @@ export function TaskForm({
       <input
         name="title"
         required
-        defaultValue={task?.title}
+        defaultValue={task?.title ?? defaultTitle}
         placeholder="要做什麼？"
         aria-label="名稱"
         autoComplete="off"
