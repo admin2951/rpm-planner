@@ -1,140 +1,68 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
-import { TaskTable } from "@/components/task-table";
-import {
-  currentWeekKey,
-  shiftWeekKey,
-  weekRange,
-  formatWeekLabel,
-  startOfWeek,
-  startOfDay,
-  toDateKey,
-} from "@/lib/date";
 import { PageTitle } from "@/components/page-title";
 import { SectionTitle } from "@/components/section-title";
+import { TaskList } from "@/components/task-list";
+import { taskInclude, toTaskView } from "@/lib/task-view";
+import { formatDayLabel, taipeiTodayKey } from "@/lib/date";
 
-/** 一頁顯示幾週 */
-const WEEKS_PER_PAGE = 8;
+const PER_PAGE = 50;
 
-/**
- * 完成紀錄（瑣事）。依「完成日」分週，從錨點那一週往前列，
- * 可以一直往前翻到最早的紀錄。主頁 /tasks 只留這週與上週。
- */
+/** 已完成：依完成的那一天（台灣時間）分組，新的在前 */
 export default async function TaskHistoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ week?: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
   await requireUser();
-  const { week } = await searchParams;
-  const thisWeekKey = currentWeekKey();
-  // 只接受 YYYY-MM-DD，而且一律對齊到該週週一，避免網址被亂塞
-  const anchorKey = /^\d{4}-\d{2}-\d{2}$/.test(week ?? "")
-    ? toDateKey(startOfWeek(startOfDay(week!)))
-    : thisWeekKey;
+  const page = Math.max(1, Math.trunc(Number((await searchParams).page)) || 1);
 
-  const oldestKeyInPage = shiftWeekKey(anchorKey, -(WEEKS_PER_PAGE - 1));
-  const windowFrom = weekRange(oldestKeyInPage).from;
-  const windowTo = weekRange(anchorKey).to;
-
-  const chore = { resultId: null, status: "DONE" } as const;
-
-  const [tasks, olderCount, totalDone] = await Promise.all([
+  const [rows, total, projects] = await Promise.all([
     prisma.task.findMany({
-      where: { ...chore, completedAt: { gte: windowFrom, lte: windowTo } },
-      orderBy: [{ completedAt: "desc" }],
+      where: { status: "DONE" },
+      include: taskInclude,
+      orderBy: [{ completedAt: { sort: "desc", nulls: "last" } }, { id: "asc" }],
+      skip: (page - 1) * PER_PAGE,
+      take: PER_PAGE,
     }),
-    prisma.task.count({
-      where: { ...chore, completedAt: { lt: windowFrom } },
+    prisma.task.count({ where: { status: "DONE" } }),
+    prisma.result.findMany({
+      where: { status: { not: "ARCHIVED" } },
+      select: { id: true, title: true },
+      orderBy: { title: "asc" },
     }),
-    prisma.task.count({ where: chore }),
   ]);
 
-  // 依完成日所在的那一週分組（新的在前）
-  const groups = new Map<string, typeof tasks>();
-  for (const t of tasks) {
-    if (!t.completedAt) continue;
-    const key = toDateKey(startOfWeek(t.completedAt));
-    const list = groups.get(key);
-    if (list) list.push(t);
-    else groups.set(key, [t]);
+  const groups = new Map<string, typeof rows>();
+  for (const t of rows) {
+    const key = t.completedAt ? taipeiTodayKey(t.completedAt) : "";
+    groups.set(key, [...(groups.get(key) ?? []), t]);
   }
-  const weekKeys = [...groups.keys()].sort().reverse();
-
-  const newerKey = shiftWeekKey(anchorKey, WEEKS_PER_PAGE);
-  const hasNewer = anchorKey !== thisWeekKey;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <div className="flex items-baseline gap-3">
-          <PageTitle en="Done">完成紀錄</PageTitle>
-          <Link href="/tasks" className="text-sm text-sage-dark hover:underline">
-            ← 回待辦事項
-          </Link>
+        <Link href="/tasks" className="text-xs text-muted hover:text-ink">
+          ← 回待辦
+        </Link>
+        <PageTitle en="Done">已完成，共 {total} 件</PageTitle>
+      </div>
+
+      {rows.length === 0 && <p className="bg-white px-4 py-5 text-sm text-muted">還沒有完成的事。</p>}
+      {[...groups].map(([key, list]) => (
+        <div key={key}>
+          <SectionTitle title={key ? formatDayLabel(key) : "沒有完成日期"} count={list.length}>
+            {key.slice(0, 4)}
+          </SectionTitle>
+          <TaskList tasks={list.map(toTaskView)} projects={projects} empty="" />
         </div>
-        <p className="mt-1 text-sm text-muted">
-          平常瑣事的完成紀錄，依完成的那一週分開列。目前累計完成 {totalDone} 件。
-        </p>
+      ))}
+
+      <div className="flex justify-between text-sm">
+        {page > 1 ? <Link href={`/tasks/history?page=${page - 1}`}>← 較近</Link> : <span />}
+        {page * PER_PAGE < total && <Link href={`/tasks/history?page=${page + 1}`}>更早 →</Link>}
       </div>
-
-      <div className="flex items-center justify-between rounded-lg border border-clay bg-white px-4 py-2.5 text-sm">
-        {olderCount > 0 ? (
-          <Link
-            href={`/tasks/history?week=${shiftWeekKey(anchorKey, -WEEKS_PER_PAGE)}`}
-            className="text-sage-dark hover:underline"
-          >
-            ← 更早（還有 {olderCount} 件）
-          </Link>
-        ) : (
-          <span className="text-muted/60">沒有更早的紀錄了</span>
-        )}
-        <span className="text-xs text-muted">
-          {formatWeekLabel(oldestKeyInPage)} ~ {formatWeekLabel(anchorKey)}
-        </span>
-        {hasNewer ? (
-          <Link
-            href={
-              newerKey >= thisWeekKey
-                ? "/tasks/history"
-                : `/tasks/history?week=${newerKey}`
-            }
-            className="text-sage-dark hover:underline"
-          >
-            較近 →
-          </Link>
-        ) : (
-          <span className="text-muted/60">已經是最近的</span>
-        )}
-      </div>
-
-      {weekKeys.length === 0 && (
-        <p className="rounded-lg border border-clay bg-white px-3 py-4 text-sm text-muted">
-          這段期間沒有完成紀錄{olderCount > 0 ? "，可以往前翻看更早的。" : "。"}
-        </p>
-      )}
-
-      {weekKeys.map((key) => {
-        const list = groups.get(key)!;
-        return (
-          <div key={key}>
-            <SectionTitle
-              title={
-                key === thisWeekKey
-                  ? "這週完成"
-                  : key === shiftWeekKey(thisWeekKey, -1)
-                    ? "上週完成"
-                    : "完成"
-              }
-              count={list.length}
-            >
-              {formatWeekLabel(key)}
-            </SectionTitle>
-            <TaskTable tasks={list} />
-          </div>
-        );
-      })}
     </div>
   );
 }

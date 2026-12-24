@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
-import { startOfDay } from "@/lib/date";
+import { readDate, readLines } from "@/lib/form-data";
 import type { ActionState } from "./auth";
 
 export async function upsertDailyNoteAction(
@@ -11,11 +11,9 @@ export async function upsertDailyNoteAction(
   formData: FormData
 ): Promise<ActionState> {
   await requireUser();
-  const dateKey = String(formData.get("date") || "").trim();
-  if (!dateKey) return { error: "缺少日期" };
-
-  const content = String(formData.get("content") || "");
-  const date = startOfDay(dateKey);
+  const date = readDate(formData, "date");
+  if (!date) return { error: "缺少日期" };
+  const content = readLines(formData, "content") ?? "";
 
   await prisma.dailyNote.upsert({
     where: { date },
@@ -23,6 +21,6 @@ export async function upsertDailyNoteAction(
     create: { date, content },
   });
 
-  revalidatePath("/today");
+  revalidatePath("/daily");
   return { message: "已儲存" };
 }

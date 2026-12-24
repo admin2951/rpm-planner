@@ -24,7 +24,7 @@ export async function loginAction(
   }
 
   await createSession({ userId: user.id, email: user.email, name: user.name });
-  redirect("/dashboard");
+  redirect("/tasks");
 }
 
 export async function logoutAction() {

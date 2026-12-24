@@ -12,7 +12,7 @@ import {
 
 function revalidateLog() {
   revalidatePath("/log");
-  revalidatePath("/today");
+  revalidatePath("/daily");
 }
 
 /** 讀出表單裡的起訖時間；結束時間若早於或等於開始時間，就往後補一個最小刻度 */

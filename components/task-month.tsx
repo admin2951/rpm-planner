@@ -13,7 +13,7 @@ export type TaskDay = { title: string }[];
 
 /**
  * 待辦事項的月曆：每一格列出當天截止、還沒做完的事情（做完就消失），
- * 點一下就在下方顯示那天要完成的完整清單。
+ * 點一下，下方清單就只看那天；再點一次回到全部。
  */
 export function TaskMonth({
   monthKey,
@@ -29,7 +29,9 @@ export function TaskMonth({
   const days = monthDays(monthKey);
   const blanks = monthLeadingBlanks(monthKey);
   const openThisMonth = days.reduce((sum, k) => sum + (byDay.get(k)?.length ?? 0), 0);
-  const href = (day: string, month: string) => `/tasks?day=${day}&month=${month}`;
+  // 沒選日期（看全部）時網址只帶月份
+  const href = (day: string, month: string) =>
+    day ? `/tasks?day=${day}&month=${month}` : `/tasks?month=${month}`;
 
   return (
     <div>
@@ -46,12 +48,12 @@ export function TaskMonth({
           >
             ‹
           </Link>
-          {monthKey !== monthKeyOf(todayKey) || selectedKey !== todayKey ? (
+          {monthKey !== monthKeyOf(todayKey) ? (
             <Link
-              href={href(todayKey, monthKeyOf(todayKey))}
+              href={href("", monthKeyOf(todayKey))}
               className="rounded-lg border border-clay px-2.5 py-1 text-xs text-ink hover:bg-sand"
             >
-              今天
+              回本月
             </Link>
           ) : null}
           <Link
@@ -86,7 +88,7 @@ export function TaskMonth({
           return (
             <Link
               key={key}
-              href={href(key, monthKey)}
+              href={href(selected ? "" : key, monthKey)}
               scroll={false}
               className={
                 "flex min-h-[4.75rem] flex-col rounded-lg border p-1.5 text-left transition " +
@@ -114,7 +116,8 @@ export function TaskMonth({
                       "text-[11px] font-medium " + (overdue ? "text-red-600" : "text-ink")
                     }
                   >
-                    {open.length} 件
+                    {open.length}
+                    <span className="hidden sm:inline"> 件</span>
                   </span>
                 )}
               </div>

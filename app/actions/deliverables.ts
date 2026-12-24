@@ -4,30 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 
-async function revalidateForTask(taskId: string) {
-  const task = await prisma.task.findUnique({
-    where: { id: taskId },
-    select: { resultId: true },
-  });
-  revalidatePath("/dashboard");
-  revalidatePath("/today");
-  revalidatePath("/tasks");
-  if (task?.resultId) revalidatePath(`/results/${task.resultId}`);
-}
-
-export async function createDeliverableAction(formData: FormData) {
-  await requireUser();
-  const taskId = String(formData.get("taskId") || "");
-  const title = String(formData.get("title") || "").trim();
-  if (!taskId || !title) return;
-
-  const count = await prisma.deliverable.count({ where: { taskId } });
-  await prisma.deliverable.create({
-    data: { taskId, title, order: count },
-  });
-
-  await revalidateForTask(taskId);
-}
+// 交付物是舊功能，只保留勾選、編輯、刪除已經存在的
 
 export async function toggleDeliverableAction(formData: FormData) {
   await requireUser();
@@ -42,7 +19,7 @@ export async function toggleDeliverableAction(formData: FormData) {
     data: { done: !row.done },
   });
 
-  await revalidateForTask(row.taskId);
+  revalidatePath("/", "layout");
 }
 
 /** 逐格自動儲存：交付物的內容／連結／備註 */
@@ -64,7 +41,7 @@ export async function updateDeliverableAction(formData: FormData) {
     data: { title, url, note },
   });
 
-  await revalidateForTask(row.taskId);
+  revalidatePath("/", "layout");
 }
 
 export async function deleteDeliverableAction(formData: FormData) {
@@ -76,5 +53,5 @@ export async function deleteDeliverableAction(formData: FormData) {
   if (!row) return;
 
   await prisma.deliverable.delete({ where: { id } });
-  await revalidateForTask(row.taskId);
+  revalidatePath("/", "layout");
 }

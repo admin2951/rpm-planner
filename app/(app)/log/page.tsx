@@ -78,7 +78,10 @@ export default async function WorkLogPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <PageTitle en="Work Log">工作紀錄</PageTitle>
+          <Link href="/daily" className="text-xs text-muted hover:text-ink">
+            ← 回每日
+          </Link>
+          <PageTitle en="Work Log">時段紀錄</PageTitle>
           <p className="mt-1 text-sm text-muted">
             {formatDateLabel(dateKey)}　每個時段做了什麼，記下來就看得到一整天。
           </p>

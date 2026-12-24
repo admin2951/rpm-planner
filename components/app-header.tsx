@@ -5,11 +5,9 @@ import { usePathname } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
 
 const NAV = [
-  { href: "/dashboard", label: "總覽" },
-  { href: "/results", label: "RPM" },
-  { href: "/tasks", label: "待辦事項" },
-  { href: "/log", label: "工作紀錄" },
-  { href: "/today", label: "今日" },
+  { href: "/tasks", label: "待辦" },
+  { href: "/projects", label: "專案" },
+  { href: "/daily", label: "每日" },
 ];
 
 /** 頂部：左邊字標（大字 RPM + 兩行小字），右邊純文字導覽、細直線、細框按鈕 */
@@ -19,12 +17,12 @@ export function AppHeader({ name }: { name: string }) {
   return (
     <header className="sticky top-0 z-20 bg-cream/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-6 py-5">
-        <Link href="/dashboard" className="flex items-center gap-2.5" aria-label="RPM 系統首頁">
+        <Link href="/tasks" className="flex items-center gap-2.5" aria-label="RPM 系統首頁">
           <span className="display text-[28px] font-bold tracking-[0.01em] text-ink">RPM</span>
           <span className="text-[10px] font-bold leading-[1.25] tracking-[0.06em] text-ink">
-            成果・理由
+            待辦・專案
             <br />
-            行動計畫
+            每日紀錄
           </span>
         </Link>
 

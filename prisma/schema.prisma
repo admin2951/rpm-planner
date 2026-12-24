@@ -56,6 +56,7 @@ model Result {
   updatedAt DateTime @updatedAt
 
   tasks Task[]
+  logs  ProjectLog[]
 }
 
 // ── 行動項目：M 的每一步，或未掛任何 RPM 條目的瑣碎待辦事項 ─────
@@ -76,11 +77,12 @@ model Task {
   createdAt DateTime @default(now()) // 建立日期
   updatedAt DateTime @updatedAt
 
+  deliverables Deliverable[]
+  attachments  Attachment[]
+
   @@index([resultId])
   @@index([status])
   @@index([dueDate])
-
-  deliverables Deliverable[]
 }
 
 // ── 交付物：某個行動項目底下要交出來的具體東西，各自可打勾完成 ───
@@ -125,4 +127,61 @@ model WorkLog {
   updatedAt DateTime @updatedAt
 
   @@index([date])
+}
+
+// ── 專案紀錄：進度更新或會議紀錄，一天可以有很多筆 ───────────
+enum ProjectLogKind {
+  PROGRESS
+  MEETING
+}
+
+model ProjectLog {
+  id       String @id @default(cuid())
+  resultId String
+  result   Result @relation(fields: [resultId], references: [id], onDelete: Cascade)
+
+  kind    ProjectLogKind @default(PROGRESS)
+  date    DateTime // 當天的 UTC 00:00
+  content String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attachments Attachment[]
+
+  @@index([resultId])
+  @@index([date])
+}
+
+// ── 附件：掛在一件待辦或一筆專案紀錄底下 ─────────────────
+// 內容切成小塊存在 AttachmentChunk（Vercel 單次請求上限 4.5MB），
+// 全部收齊後 complete 才會變 true，畫面只顯示收齊的檔案。
+model Attachment {
+  id     String      @id @default(cuid())
+  taskId String?
+  task   Task?       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  logId  String?
+  log    ProjectLog? @relation(fields: [logId], references: [id], onDelete: Cascade)
+
+  name     String
+  type     String
+  size     Int
+  complete Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  chunks AttachmentChunk[]
+
+  @@index([taskId])
+  @@index([logId])
+}
+
+model AttachmentChunk {
+  id           String     @id @default(cuid())
+  attachmentId String
+  attachment   Attachment @relation(fields: [attachmentId], references: [id], onDelete: Cascade)
+  seq          Int
+  data         Bytes
+
+  @@unique([attachmentId, seq])
 }

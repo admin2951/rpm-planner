@@ -3,154 +3,66 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
-import type { Priority, TaskStatus } from "@prisma/client";
-import type { ActionState } from "./auth";
+import { readDate, readLines, readText } from "@/lib/form-data";
+import type { TaskStatus } from "@prisma/client";
 
-function revalidateAll(resultId?: string | null) {
-  revalidatePath("/tasks");
-  revalidatePath("/dashboard");
-  revalidatePath("/today");
-  revalidatePath("/results");
-  if (resultId) revalidatePath(`/results/${resultId}`);
+export type SaveResult = { id?: string; error?: string };
+
+function readStatus(formData: FormData): TaskStatus {
+  const raw = readText(formData, "status");
+  return raw === "DOING" || raw === "DONE" ? raw : "TODO";
 }
 
-/** 快速新增：自由捕捉一筆想法/代辦，不需要先掛好結構 */
-export async function createQuickTaskAction(
-  _prev: ActionState,
-  formData: FormData
-): Promise<ActionState> {
+/** 新增或儲存一件事：名稱、備註、進度、日期、所屬專案（檔案另外上傳） */
+export async function saveTaskAction(formData: FormData): Promise<SaveResult> {
   await requireUser();
-  const title = String(formData.get("title") || "").trim();
-  if (!title) return { error: "請輸入內容" };
+  const id = readText(formData, "id");
+  const title = readText(formData, "title");
+  if (!title) return { error: "請輸入名稱" };
 
-  await prisma.task.create({
-    data: { title },
-  });
+  const status = readStatus(formData);
+  const data = {
+    title,
+    notes: readLines(formData, "notes"),
+    status,
+    dueDate: readDate(formData, "dueDate"),
+    resultId: readText(formData, "resultId") || null,
+  };
 
-  revalidateAll();
-  return { message: "已新增" };
-}
-
-export async function createTaskAction(
-  _prev: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  await requireUser();
-  const title = String(formData.get("title") || "").trim();
-  if (!title) return { error: "請輸入標題" };
-
-  const resultId = String(formData.get("resultId") || "").trim() || null;
-  const notes = normalizeNotes(formData.get("notes"));
-  const priority = String(formData.get("priority") || "SHOULD") as Priority;
-  const dueDateRaw = String(formData.get("dueDate") || "").trim();
-
-  await prisma.task.create({
-    data: {
-      title,
-      resultId,
-      notes,
-      priority,
-      dueDate: dueDateRaw ? new Date(dueDateRaw) : null,
-    },
-  });
-
-  revalidateAll(resultId);
-  return { message: "已新增行動項目" };
-}
-
-export async function updateTaskAction(
-  _prev: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  await requireUser();
-  const id = String(formData.get("id") || "");
-  const title = String(formData.get("title") || "").trim();
-  if (!id || !title) return { error: "請輸入標題" };
-
-  const resultId = String(formData.get("resultId") || "").trim() || null;
-  const notes = normalizeNotes(formData.get("notes"));
-  const priority = String(formData.get("priority") || "SHOULD") as Priority;
-  const status = String(formData.get("status") || "TODO") as TaskStatus;
-  const dueDateRaw = String(formData.get("dueDate") || "").trim();
+  if (!id) {
+    const created = await prisma.task.create({
+      data: { ...data, completedAt: status === "DONE" ? new Date() : null },
+      select: { id: true },
+    });
+    revalidatePath("/", "layout");
+    return created;
+  }
 
   const row = await prisma.task.findUnique({ where: { id } });
-  if (!row) return { error: "找不到項目" };
-
+  if (!row) return { error: "找不到這件事，可能已經刪除了" };
   await prisma.task.update({
     where: { id },
-    data: {
-      title,
-      resultId,
-      notes,
-      priority,
-      status,
-      dueDate: dueDateRaw ? new Date(dueDateRaw) : null,
-      completedAt:
-        status === "DONE" ? (row.completedAt ?? new Date()) : null,
-    },
+    data: { ...data, completedAt: status === "DONE" ? (row.completedAt ?? new Date()) : null },
   });
-
-  revalidateAll(resultId || row.resultId);
-  return { message: "已儲存" };
+  revalidatePath("/", "layout");
+  return { id };
 }
 
-/** 備註可以多行：瀏覽器送出時會把換行變成 \r\n，統一存成 \n；去掉頭尾空白，空的存 null */
-function normalizeNotes(value: FormDataEntryValue | string | null): string | null {
-  return String(value ?? "").replace(/\r\n?/g, "\n").trim() || null;
-}
-
-/** 表格逐格自動儲存：任務內容／狀態／截止日／備註，其中任一欄位一起送出即可 */
-export async function quickUpdateTaskAction(formData: FormData) {
+/** 只改進度（清單上的打勾與下拉選單） */
+export async function setTaskStatusAction(formData: FormData) {
   await requireUser();
-  const id = String(formData.get("id") || "");
-  if (!id) return;
-
-  const row = await prisma.task.findUnique({ where: { id } });
+  const row = await prisma.task.findUnique({ where: { id: readText(formData, "id") } });
   if (!row) return;
-
-  const title = String(formData.get("title") ?? row.title).trim() || row.title;
-  const notes = normalizeNotes(formData.get("notes") ?? row.notes);
-  const status = String(formData.get("status") || row.status) as TaskStatus;
-  const dueDateRaw = String(formData.get("dueDate") ?? "").trim();
-
+  const status = readStatus(formData);
   await prisma.task.update({
-    where: { id },
-    data: {
-      title,
-      notes,
-      status,
-      dueDate: dueDateRaw ? new Date(dueDateRaw) : null,
-      completedAt: status === "DONE" ? (row.completedAt ?? new Date()) : null,
-    },
+    where: { id: row.id },
+    data: { status, completedAt: status === "DONE" ? (row.completedAt ?? new Date()) : null },
   });
-
-  revalidateAll(row.resultId);
-}
-
-export async function toggleTaskDoneAction(formData: FormData) {
-  await requireUser();
-  const id = String(formData.get("id") || "");
-  if (!id) return;
-
-  const row = await prisma.task.findUnique({ where: { id } });
-  if (!row) return;
-
-  const isDone = row.status === "DONE";
-  await prisma.task.update({
-    where: { id },
-    data: isDone
-      ? { status: "TODO", completedAt: null }
-      : { status: "DONE", completedAt: new Date() },
-  });
-
-  revalidateAll(row.resultId);
+  revalidatePath("/", "layout");
 }
 
 export async function deleteTaskAction(formData: FormData) {
   await requireUser();
-  const id = String(formData.get("id") || "");
-  if (!id) return;
-  const row = await prisma.task.findUnique({ where: { id } });
-  await prisma.task.delete({ where: { id } });
-  revalidateAll(row?.resultId);
+  await prisma.task.deleteMany({ where: { id: readText(formData, "id") } });
+  revalidatePath("/", "layout");
 }

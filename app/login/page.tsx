@@ -7,15 +7,15 @@ export default function LoginPage() {
       <div className="mx-auto flex max-w-6xl items-center gap-2.5 px-6 py-5">
         <span className="display text-[28px] font-bold tracking-[0.01em] text-ink">RPM</span>
         <span className="text-[10px] font-bold leading-[1.25] tracking-[0.06em] text-ink">
-          成果・理由
+          待辦・專案
           <br />
-          行動計畫
+          每日紀錄
         </span>
       </div>
 
       <div className="relative mx-auto max-w-6xl px-6 pb-16 pt-6">
         <span aria-hidden className="ghost-vertical absolute right-4 top-0 hidden text-[8.5rem] md:block">
-          Results
+          To Do
         </span>
 
         <div className="relative max-w-2xl bg-white px-8 py-10 sm:px-12 sm:py-14">
@@ -24,7 +24,7 @@ export default function LoginPage() {
           </p>
           <h1 className="mt-6 flex items-center gap-3 text-sm text-ink">
             <span className="h-px w-8 bg-ink" aria-hidden />
-            登入以開始規劃你的 R・P・M
+            登入
           </h1>
         </div>
 

@@ -253,6 +253,12 @@ export function taipeiTodayKey(now: Date = new Date()): string {
   }).format(now);
 }
 
+/** 台灣某一天的起訖時刻，用來比對「完成時間」這類真正的時間點 */
+export function taipeiDayRange(dateKey: string): { gte: Date; lt: Date } {
+  const start = dateKeyToUtcDay(dateKey).getTime() - 8 * 3600000;
+  return { gte: new Date(start), lt: new Date(start + 86400000) };
+}
+
 /** "2026-11-10" → "11月10日（週二）" */
 export function formatDayLabel(dateKey: string): string {
   const d = dateKeyToUtcDay(dateKey);

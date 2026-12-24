@@ -5,6 +5,15 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: __dirname,
   },
+  // 簡化成「待辦／專案／每日」之後，舊書籤與舊連結轉到對應的新頁面
+  async redirects() {
+    return [
+      { source: "/dashboard", destination: "/tasks", permanent: false },
+      { source: "/results", destination: "/projects", permanent: false },
+      { source: "/results/:id", destination: "/projects/:id", permanent: false },
+      { source: "/today", destination: "/daily", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

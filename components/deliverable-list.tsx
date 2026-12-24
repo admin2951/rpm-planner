@@ -1,15 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
-  createDeliverableAction,
   toggleDeliverableAction,
   updateDeliverableAction,
   deleteDeliverableAction,
 } from "@/app/actions/deliverables";
 import { LinkifiedText } from "@/components/linkified-text";
 
-type Deliverable = {
+export type Deliverable = {
   id: string;
   title: string;
   url: string | null;
@@ -133,59 +132,13 @@ function DeliverableRow({ deliverable }: { deliverable: Deliverable }) {
   );
 }
 
-export function DeliverableList({
-  taskId,
-  deliverables,
-}: {
-  taskId: string;
-  deliverables: Deliverable[];
-}) {
-  const formRef = useRef<HTMLFormElement>(null);
-
+/** 舊功能留下的交付物：可以勾選、編輯、刪除，不再新增（改用附加檔案） */
+export function DeliverableList({ deliverables }: { deliverables: Deliverable[] }) {
   return (
-    <div className="mt-2 space-y-1.5">
+    <div className="mt-1.5 space-y-1.5">
       {deliverables.map((d) => (
         <DeliverableRow key={d.id} deliverable={d} />
       ))}
-
-      <form
-        ref={formRef}
-        action={async (formData) => {
-          await createDeliverableAction(formData);
-          formRef.current?.reset();
-        }}
-        className="flex items-center gap-2"
-      >
-        <input type="hidden" name="taskId" value={taskId} />
-        <span className="flex h-4 w-4 shrink-0 items-center justify-center text-xs text-muted">
-          ＋
-        </span>
-        <input
-          name="title"
-          placeholder="新增交付物…"
-          autoComplete="off"
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
-            }
-          }}
-          // 打完字直接點別的地方（例如任務的「儲存」）時也會存起來，避免輸入的內容被丟掉。
-          // 點「新增」鈕時交給按鈕自己送出，不然會送出兩次。
-          onBlur={(e) => {
-            const next = e.relatedTarget as HTMLElement | null;
-            if (next?.getAttribute("type") === "submit") return;
-            if (e.currentTarget.value.trim()) e.currentTarget.form?.requestSubmit();
-          }}
-          className="flex-1 border-0 bg-transparent py-0.5 text-xs text-ink outline-none placeholder:text-muted/60"
-        />
-        <button
-          type="submit"
-          className="shrink-0 rounded border border-clay px-2 py-0.5 text-xs text-sage-dark hover:bg-sand"
-        >
-          新增
-        </button>
-      </form>
     </div>
   );
 }
